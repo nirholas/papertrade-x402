@@ -6,7 +6,7 @@ Guidance for AI agents working on or consuming papertrade-x402.
 
 | Command | Purpose |
 | --- | --- |
-| `npm install` | Install (needs `../papertrade-sdk-0.1.0.tgz`). |
+| `npm install` | Install (fetches `papertrade-sdk` from GitHub; Node `^22.20.0 \|\| >=24.5.0`). |
 | `npm run typecheck` | `tsc --noEmit` for the root and `-p site/functions`. |
 | `npm test` | Vitest. Some tests call the live PayAI facilitator and Papertrade API. |
 | `npm run build:site` | Bundle `site/app.ts`, then build `/docs/`, `llms.txt`, `llms-full.txt` and the sitemap from `docs/*.md` (`scripts/build-docs.mjs`). |

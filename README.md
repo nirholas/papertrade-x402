@@ -1,27 +1,26 @@
 # papertrade-x402
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0a8f5b?style=flat-square)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://github.com/nirholas/papertrade-x402)
 [![HyperEVM](https://img.shields.io/badge/HyperEVM-chain_999-0a8f5b?style=flat-square)](https://papertrade.xyz)
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/papertrade-x402?style=flat-square&color=0a8f5b)](https://github.com/nirholas/papertrade-x402/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/nirholas/papertrade-x402?style=flat-square&color=0a8f5b)](https://github.com/nirholas/papertrade-x402/commits/main)
 [![MCP](https://img.shields.io/badge/MCP-streamable_http-0a8f5b?style=flat-square)](https://papertrade-x402.pages.dev/docs/mcp/)
-[![x402](https://img.shields.io/badge/x402-v2_bazaar-0a8f5b?style=flat-square)](https://papertrade-x402.pages.dev/.well-known/x402)
+[![x402](https://img.shields.io/badge/x402-v2-0a8f5b?style=flat-square)](https://papertrade-x402.pages.dev/.well-known/x402)
 [![Unofficial](https://img.shields.io/badge/community-unofficial-lightgrey?style=flat-square)](#the-papertrade-toolkit)
 
 [Live site](https://papertrade-x402.pages.dev) · [Docs](https://papertrade-x402.pages.dev/docs/) · [MCP](https://papertrade-x402.pages.dev/mcp) · [llms.txt](https://papertrade-x402.pages.dev/llms.txt) · [Issues](https://github.com/nirholas/papertrade-x402/issues) · [Discussions](https://github.com/nirholas/papertrade-x402/discussions) · [Papertrade](https://papertrade.xyz) · [Toolkit](#the-papertrade-toolkit)
 
-**Unofficial** pay-per-call intelligence API over [Papertrade](https://papertrade.xyz) (the fully on-chain 1000x synthetic perps exchange on Hyperliquid HyperEVM), built for AI agents. Each request is paid in USDC with the [x402](https://x402.org) protocol, on **Solana first** and **Base second**, through the PayAI facilitator. No API keys, no accounts, no subscriptions: an HTTP 402 and a signature.
+papertrade-x402 is an unofficial pay-per-call intelligence API over [Papertrade](https://papertrade.xyz) (the fully on-chain 1000x synthetic perps exchange on Hyperliquid HyperEVM, which uses real USDC margin and is not paper trading), built for AI agents. Each request is paid in USDC with the [x402](https://x402.org) protocol, on **Solana first** and **Base second**, through the PayAI facilitator. No API keys, no accounts, no subscriptions: an HTTP 402 and a signature. It also ships a typed client and a read-only MCP server.
 
 > Unofficial, not affiliated with Papertrade. High leverage can lose your whole margin. Nothing here is financial advice.
 
 Live: https://papertrade-x402.pages.dev (docs at `/docs/`, MCP at `/mcp`).
 
+**Status of the hosted instance (checked 2026-12-10):** the free routes, the free previews and the MCP server answer, but the operator has not set a payout address yet. `/.well-known/x402` reports `payments_not_configured`, and the four paid routes answer `503 not_configured` (nothing is charged) instead of an x402 `402` challenge. To take payments, run your own copy and set a payout address ([Enable payments](#enable-payments)).
+
 ## Why
 
 Agents that trade or monitor Papertrade need computed answers (is this wallet near liquidation, where is the liquidation cluster, what does a close settle at), not raw chain reads. x402 lets an agent pay a fraction of a cent per answer without signing up for anything, and lets you, the operator, earn USDC per call directly to your own address.
 
-## Screenshot
+## Landing page
 
 The landing page shows status pills (Papertrade API block height, payments, Solana, Base), live market cards with a long/short open-interest bar, the endpoint catalog with prices and networks, an interactive "Try the 402" form that sends an unpaid request and decodes the challenge, curl examples, a TypeScript client example and an agent quick start, in an amber-on-ink "receipt" style with light and dark themes.
 
@@ -41,7 +40,7 @@ Payment is verified before the handler runs and settled only after a 2xx respons
 
 ```bash
 git clone https://github.com/nirholas/papertrade-x402 && cd papertrade-x402
-npm install                      # needs ../papertrade-sdk-0.1.0.tgz until the SDK is on npm
+npm install                      # Node ^22.20.0 || >=24.5.0; papertrade-sdk is fetched from GitHub (not on npm)
 cp .dev.vars.example site/.dev.vars   # then set at least one payTo address
 npm run dev:site                 # http://localhost:8793
 curl -i http://localhost:8793/api/v1/liquidations/nearby?market=BTC
@@ -58,7 +57,7 @@ registerExactSvmScheme(client, { signer });
 const res = await wrapFetchWithPayment(fetch, client)('https://papertrade-x402.pages.dev/api/v1/traders/top?window=7d');
 ```
 
-Or use the bundled client, which has a dry run that signs and pays nothing:
+Or use the bundled client in `src/client.ts` (not on npm yet: `npm run build` compiles it to `dist/`), which has a dry run that signs and pays nothing. A dry run needs a service that answers 402, so against the hosted instance above it currently throws on the 503:
 
 ```ts
 import { PapertradeX402 } from 'papertrade-x402';
@@ -115,21 +114,60 @@ The landing page, `robots.txt`, `sitemap.xml`, `llms.txt` and `security.txt` are
 
 With no payTo configured, paid routes answer `503 not_configured`, `/api/v1/health` reports the problem, and the landing page shows "not configured". Locally use `site/.dev.vars` (see `.dev.vars.example`).
 
-## Deploy and publish
+## Deploy
 
 ```bash
 npm run build:site && cd site && npx wrangler pages deploy public --project-name papertrade-x402
 cd site && npx wrangler pages secret put X402_SOLANA_PAY_TO --project-name papertrade-x402
-npm publish        # client package; runs typecheck, test and build first
 ```
+
+Both need a Cloudflare login. The client package is not published to npm yet.
 
 ## Verify
 
 `npm run typecheck`, `npm test` (recorded real Papertrade fixtures, x402 schema validation of the 402 shape, and rejection of malformed payments by the live PayAI verify path), `npm run build:site`.
 
+## FAQ
+
+### What is papertrade-x402?
+
+A paid HTTP API plus MCP server that answers Papertrade questions an agent would otherwise compute itself: liquidation risk for a wallet, a liquidation map around the mark, a close or bust estimate for a hypothetical position, and top-trader stats. Computations use `papertrade-sdk`, not reimplemented math.
+
+### How does an agent pay?
+
+It calls a paid route, receives an HTTP 402 with a `PAYMENT-REQUIRED` header, signs a USDC payment with its own wallet (Solana first, Base second) and retries. The server never sees a key. Payment is verified before the handler runs and settled only after a 2xx, so 400, 429, 502 and 503 responses are never charged.
+
+### What does it cost?
+
+By default 0.02 USDC for wallet risk, 0.05 for the liquidation map, 0.005 for an estimate and 0.03 for top traders. Prices are `PRICE_*` vars in `site/wrangler.toml`, so a self-hosted copy can change them.
+
+### Why do paid routes return 503 right now?
+
+The hosted instance has no payout address configured, so it answers `503 not_configured` and says nothing was charged. Free routes, `/api/v1/preview/*` and the MCP tools work. Set `X402_SOLANA_PAY_TO` or `X402_BASE_PAY_TO` on your own deployment and the same routes answer 402.
+
+### Is there a free tier?
+
+Yes. `/api/v1/health`, `/api/v1/markets`, the OpenAPI spec and x402 discovery are free, and every paid route has a rate limited preview under `/api/v1/preview/*` that runs the same live computation and withholds detail.
+
+### Does connecting the MCP server spend money?
+
+No. The server at https://papertrade-x402.pages.dev/mcp is read-only and has ten tools: six free and four paid. Paid tools only return the x402 payment requirements; paying is a separate HTTP call from your wallet.
+
+### Is it on npm?
+
+No. Clone the repo and run `npm install`. The typed client lives in `src/client.ts` and `npm run build` compiles it.
+
+### Which facilitator and networks?
+
+The PayAI facilitator (`https://facilitator.payai.network`, overridable with `X402_FACILITATOR_URL`), with USDC on Solana mainnet and on Base.
+
+### Can I run my own and keep the revenue?
+
+Yes. It is Apache-2.0 and deploys to Cloudflare Pages. The payout address is your own secret, and the earnings go straight to it.
+
 ## The Papertrade toolkit
 
-Nine open-source building blocks for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x perps exchange on Hyperliquid HyperEVM. Use them together or on their own.
+Ten open-source building blocks for [Papertrade](https://papertrade.xyz), the fully on-chain 1000x perps exchange on Hyperliquid HyperEVM. Use them together or on their own.
 
 | Project | What it does |
 |---|---|
